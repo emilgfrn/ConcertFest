@@ -2,8 +2,11 @@ public class TiketVIP extends TiketKonser implements DapatDirefund, DapatDisimpa
     private String nomorKursi;
     private String bonusMerch;
 
-    public TiketVIP(String kodeTiket, String namaKonser, double hargaDasar, String nomorKursi, String bonusMerch) {
+    public TiketVIP(String kodeTiket, String namaKonser, double hargaDasar, String nomorKursi, String bonusMerch) throws Exception {
         super(kodeTiket, namaKonser, hargaDasar);
+        if (nomorKursi == null || nomorKursi.trim().isEmpty()) {
+            throw new Exception("Nomor kursi VIP wajib diisi!");
+        }
         this.nomorKursi = nomorKursi;
         this.bonusMerch = bonusMerch;
     }
@@ -22,7 +25,7 @@ public class TiketVIP extends TiketKonser implements DapatDirefund, DapatDisimpa
 
     @Override
     public void hitungBiayaLayanan() {
-        System.out.println("Biaya Layanan VIP: Rp 50.000 (Termasuk Fast Track & VIP Lounge)");
+        System.out.println("Layanan VIP: Rp 50.000 (Termasuk Fast Track & VIP Lounge)");
     }
 
     @Override

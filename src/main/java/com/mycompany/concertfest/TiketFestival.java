@@ -1,8 +1,11 @@
 public class TiketFestival extends TiketKonser implements DapatDirefund {
     private String zonaBerdiri;
 
-    public TiketFestival(String kodeTiket, String namaKonser, double hargaDasar, String zonaBerdiri) {
+    public TiketFestival(String kodeTiket, String namaKonser, double hargaDasar, String zonaBerdiri) throws Exception {
         super(kodeTiket, namaKonser, hargaDasar);
+        if (zonaBerdiri == null || zonaBerdiri.trim().isEmpty()) {
+            throw new Exception("Zona berdiri Festival wajib diisi!");
+        }
         this.zonaBerdiri = zonaBerdiri;
     }
 
@@ -20,7 +23,7 @@ public class TiketFestival extends TiketKonser implements DapatDirefund {
 
     @Override
     public void hitungBiayaLayanan() {
-        System.out.println("Biaya Layanan Festival: Rp 20.000");
+        System.out.println("Layanan Festival: Rp 20.000");
     }
 
     @Override

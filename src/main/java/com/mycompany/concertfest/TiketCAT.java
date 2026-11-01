@@ -1,8 +1,11 @@
 public class TiketCAT extends TiketKonser implements DapatDisimpan {
     private String nomorTribun; 
 
-    public TiketCAT(String kodeTiket, String namaKonser, double hargaDasar, String nomorTribun) {
+    public TiketCAT(String kodeTiket, String namaKonser, double hargaDasar, String nomorTribun) throws Exception {
         super(kodeTiket, namaKonser, hargaDasar);
+        if (nomorTribun == null || nomorTribun.trim().isEmpty()) {
+            throw new Exception("Nomor Tribun CAT wajib diisi!");
+        }
         this.nomorTribun = nomorTribun;
     }
 
@@ -23,10 +26,10 @@ public class TiketCAT extends TiketKonser implements DapatDisimpan {
 
     @Override
     public void hitungBiayaLayanan() {
-        System.out.println("Biaya Layanan CAT/Tribun: Rp 15.000");
+        System.out.println("Layanan CAT/Tribun: Rp 15.000");
     }
 
-    @Override
+    @Override   
     public void simpanKeWallet() {
         System.out.println("Tiket CAT berhasil disimpan ke Wallet.");
     }
