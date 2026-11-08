@@ -31,20 +31,23 @@ public class ConcertFest {
         
         SistemKonser sistemKonser = new SistemKonser("ConcertFest Ticketing System");
         sistemKonser.bukaSistem();
+        sistemKonser.muatDataDariFile();
         
         boolean isRunning = true;
 
-        try {
-            sistemKonser.tambahTiket(new TiketVIP("TKT-IU-VIP", "IU HEREH World Tour", 3800000, "VIP-12", "Soundcheck Pass + Official Photocard"));
-            sistemKonser.tambahTiket(new TiketFestival("TKT-BM-FEST", "Bruno Mars Live in Concert", 1750000, "Festival B (Standing Ground)"));
-            sistemKonser.tambahTiket(new TiketCAT("TKT-CP-CAT3", "Coldplay Music of the Spheres", 1250000, "CAT 3 (Numbered Seating)"));
-            sistemKonser.tambahTiket(new TiketCAT("TKT-SO7-CAT1", "Sheila on 7 Tunggu Aku Di", 450000, "CAT 1 (Tribun Lower Deck)"));
+        if (sistemKonser.getJumlahTiket() == 0) {
+            try {
+                sistemKonser.tambahTiket(new TiketVIP("TKT-IU-VIP", "IU HEREH World Tour", 3800000, "VIP-12", "Soundcheck Pass + Official Photocard"));
+                sistemKonser.tambahTiket(new TiketFestival("TKT-BM-FEST", "Bruno Mars Live in Concert", 1750000, "Festival B (Standing Ground)"));
+                sistemKonser.tambahTiket(new TiketCAT("TKT-CP-CAT3", "Coldplay Music of the Spheres", 1250000, "CAT 3 (Numbered Seating)"));
+                sistemKonser.tambahTiket(new TiketCAT("TKT-SO7-CAT1", "Sheila on 7 Tunggu Aku Di", 450000, "CAT 1 (Tribun Lower Deck)"));
 
-            sistemKonser.tambahPelanggan(new Pelanggan("007", "M. Emil Ghufron"));
-            sistemKonser.tambahPelanggan(new Pelanggan("023", "Pham Hanni"));
-            sistemKonser.tambahPelanggan(new Pelanggan("024", "Kim Minji"));
-        } catch (Exception e) {
-            System.out.println("Gagal inisialisasi data awal: " + e.getMessage());
+                sistemKonser.tambahPelanggan(new Pelanggan("007", "M. Emil Ghufron"));
+                sistemKonser.tambahPelanggan(new Pelanggan("023", "Pham Hanni"));
+                sistemKonser.tambahPelanggan(new Pelanggan("024", "Kim Minji"));
+            } catch (Exception e) {
+                System.out.println("Gagal inisialisasi data awal: " + e.getMessage());
+            }
         }
 
         System.out.println("==================================================");
@@ -58,8 +61,8 @@ public class ConcertFest {
             System.out.println("3. Cari Tiket");
             System.out.println("4. Manajemen Pelanggan");
             System.out.println("5. Transaksi Pembelian Tiket");
-            System.out.println("6. Simulasi Check-In Gate");
-            System.out.println("7. Keluar");
+            System.out.println("6. Baca File Log Transaksi");
+            System.out.println("7. Simpan & Keluar");
             System.out.print("Pilih Menu: 1-7: ");
 
             try {
@@ -171,23 +174,12 @@ public class ConcertFest {
                     }
 
                     case 6 -> {
-                        System.out.println("\n--------- SIMULASI CHECK-IN ---------");
-                        if (sistemKonser.getJumlahTiket() == 0) {
-                            System.out.println("Belum ada tiket untuk di-check-in!");
-                        } else {
-                            System.out.print("Masukkan Nomor Urut Tiket (1-" + sistemKonser.getJumlahTiket() + "): ");
-                            int idx = scanner.nextInt() - 1;
-                            scanner.nextLine();
-
-                            if (idx >= 0 && idx < sistemKonser.getJumlahTiket()) {
-                                prosesSimulasiCheckIn(sistemKonser.getTiketInt(idx), scanner); 
-                            } else {
-                                System.out.println("Nomor tiket tidak valid!");
-                            }
-                        }
+                        sistemKonser.bacaLogTransaksi();
                     }
 
                     case 7 -> {
+                        System.out.println("Menyimpan data sistem ke penyimpanan internal...");
+                        sistemKonser.simpanDataKeFile();
                         System.out.println("Terima kasih telah menggunakan Sistem ConcertFest!");
                         isRunning = false;
                     }

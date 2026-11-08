@@ -1,4 +1,8 @@
-public abstract class TiketKonser {
+import java.io.Serializable;
+
+public abstract class TiketKonser implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String kodeTiket;
     private String namaKonser;
     private double hargaDasar;
