@@ -187,4 +187,64 @@ public String cariTiketLiveTeks(String kataKunci) {
     }
     return sb.toString();
 }
+
+public void setNamaSistem(String namaSistem) {
+        this.namaSistem = namaSistem;
+    }
+
+    public boolean isIdPelangganTerdaftar(String idPelanggan) {
+        return dataPelanggan.containsKey(idPelanggan);
+    }
+
+    public boolean isKodeTiketTerdaftar(String kodeTiket) {
+        for (TiketKonser t : daftarTiket) {
+            if (t.getKodeTiket().equalsIgnoreCase(kodeTiket.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public ArrayList<TiketKonser> getDaftarTiket() {
+        return this.daftarTiket;
+    }
+
+    public ArrayList<Pelanggan> getDaftarPelanggan() {
+        return new ArrayList<>(this.dataPelanggan.values());
+    }
+
+    public void hapusTiket(int index) {
+        if (index < 0 || index >= daftarTiket.size()) {
+            throw new IndexOutOfBoundsException("Indeks tiket tidak valid.");
+        }
+        daftarTiket.remove(index);
+        TiketKonser.totalTiketTerjual = daftarTiket.size();
+    }
+
+    public TiketKonser cariTiketObjek(String kataKunci) throws TiketTidakDitemukanException {
+        for (TiketKonser t : daftarTiket) {
+            if (t.getKodeTiket().equalsIgnoreCase(kataKunci.trim()) ||
+                t.getNamaKonser().equalsIgnoreCase(kataKunci.trim())) {
+                return t;
+            }
+        }
+        throw new TiketTidakDitemukanException(
+                "Tiket dengan kode/nama '" + kataKunci + "' tidak terdaftar di sistem.");
+    }
+
+    public String bacaLogTransaksiTeks() {
+        File fileLog = new File("log_transaksi.txt");
+        if (!fileLog.exists()) {
+            return "Belum ada catatan transaksi pada log_transaksi.txt.";
+        }
+        StringBuilder sb = new StringBuilder();
+        try (Scanner mesinBaca = new Scanner(fileLog)) {
+            while (mesinBaca.hasNextLine()) {
+                sb.append(mesinBaca.nextLine()).append("\n");
+            }
+        } catch (FileNotFoundException e) {
+            return "Gagal membaca file log: " + e.getMessage();
+        }
+        return sb.toString();
+    }
 }

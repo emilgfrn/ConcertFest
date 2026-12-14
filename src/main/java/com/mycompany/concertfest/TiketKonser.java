@@ -1,6 +1,7 @@
 package com.mycompany.concertfest;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 public abstract class TiketKonser implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -8,6 +9,11 @@ public abstract class TiketKonser implements Serializable {
     private String kodeTiket;
     private String namaKonser;
     private double hargaDasar;
+
+    protected String jenisEvent = "Konser Musik";
+    protected LocalDate tanggalKonser;
+    protected String deskripsi = "-";
+    protected boolean tersedia = true;
 
     public static int totalTiketTerjual = 0;
 
@@ -24,32 +30,79 @@ public abstract class TiketKonser implements Serializable {
         totalTiketTerjual++;
     }
 
-    public String getKodeTiket() { 
-        return this.kodeTiket; 
-    }
-    
-    public void setKodeTiket(String kodeTiket) { 
-        this.kodeTiket = kodeTiket; 
+    public String getKodeTiket() {
+        return this.kodeTiket;
     }
 
-    public String getNamaKonser() { 
-        return this.namaKonser; 
-    }
-    
-    public void setNamaKonser(String namaKonser) { 
-        this.namaKonser = namaKonser; 
+    public void setKodeTiket(String kodeTiket) {
+        this.kodeTiket = kodeTiket;
     }
 
-    public double getHargaDasar() { 
-        return this.hargaDasar; 
+    public String getNamaKonser() {
+        return this.namaKonser;
     }
-    
-    public void setHargaDasar(double hargaDasar) { 
-        this.hargaDasar = hargaDasar; 
+
+    public void setNamaKonser(String namaKonser) {
+        this.namaKonser = namaKonser;
+    }
+
+    public double getHargaDasar() {
+        return this.hargaDasar;
+    }
+
+    public void setHargaDasar(double hargaDasar) {
+        this.hargaDasar = hargaDasar;
+    }
+
+    public String getJenisEvent() {
+        return (jenisEvent == null) ? "Konser Musik" : jenisEvent;
+    }
+
+    public void setJenisEvent(String jenisEvent) {
+        this.jenisEvent = jenisEvent;
+    }
+
+    public LocalDate getTanggalKonser() {
+        return tanggalKonser;
+    }
+
+    public void setTanggalKonser(LocalDate tanggalKonser) {
+        this.tanggalKonser = tanggalKonser;
+    }
+
+    public String getDeskripsi() {
+        return (deskripsi == null || deskripsi.isBlank()) ? "-" : deskripsi;
+    }
+
+    public void setDeskripsi(String deskripsi) {
+        this.deskripsi = deskripsi;
+    }
+
+    public boolean isTersedia() {
+        return tersedia;
+    }
+
+    public void setTersedia(boolean tersedia) {
+        this.tersedia = tersedia;
     }
 
     public void tampilkanInfo() {
         System.out.printf("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.2f", this.kodeTiket, this.namaKonser, this.hargaDasar);
+    }
+
+    public String getInfoTeks() {
+        return String.format("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f",
+                this.kodeTiket, this.namaKonser, this.hargaDasar);
+    }
+
+    public String getDetailLengkap() {
+        String tgl = (tanggalKonser != null) ? tanggalKonser.toString() : "-";
+        String status = tersedia ? "Tersedia untuk dijual" : "Sold Out / Tidak Tersedia";
+        return getInfoTeks()
+                + "\nJenis Event    : " + getJenisEvent()
+                + "\nTanggal Konser : " + tgl
+                + "\nStatus Tiket   : " + status
+                + "\nDeskripsi      : " + getDeskripsi();
     }
 
     public void cetakTiketFisik() {
@@ -57,9 +110,4 @@ public abstract class TiketKonser implements Serializable {
     }
 
     public abstract void hitungBiayaLayanan();
-    
-    public String getInfoTeks() {
-    return String.format("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f",
-            this.kodeTiket, this.namaKonser, this.hargaDasar);
-    }
 }
