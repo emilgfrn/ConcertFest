@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 public class TiketVIP extends TiketKonser implements DapatDirefund, DapatDisimpan {
     private String nomorKursi;
     private String bonusMerch;
@@ -36,5 +38,11 @@ public class TiketVIP extends TiketKonser implements DapatDirefund, DapatDisimpa
     @Override
     public void simpanKeWallet() {
         System.out.println("Tiket VIP berhasil disimpan ke Wallet.");
+    }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[ V I P    ] Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f | Kursi: %-6s | Benefit: %s",
+            getKodeTiket(), getNamaKonser(), getHargaDasar(), this.nomorKursi, this.bonusMerch);
     }
 }

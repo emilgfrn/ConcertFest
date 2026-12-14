@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 public class TiketCAT extends TiketKonser implements DapatDisimpan {
     private String nomorTribun; 
 
@@ -33,4 +35,10 @@ public class TiketCAT extends TiketKonser implements DapatDisimpan {
     public void simpanKeWallet() {
         System.out.println("Tiket CAT berhasil disimpan ke Wallet.");
     }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[ TRIBUN/CAT] Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f | Lokasi: %s",
+            getKodeTiket(), getNamaKonser(), getHargaDasar(), this.nomorTribun);
+}
 }

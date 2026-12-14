@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -144,4 +146,45 @@ public class SistemKonser {
             System.out.println("Gagal membuka file log transaksi.");
         }
     }
+    
+    public String getNamaSistem() {
+    return this.namaSistem;
+}
+
+public int getJumlahPelanggan() {
+    return this.dataPelanggan.size();
+}
+
+public String getSemuaTiketTeks() {
+    if (daftarTiket.isEmpty()) {
+        return "Belum ada tiket yang tersimpan di sistem.";
+    }
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < daftarTiket.size(); i++) {
+        sb.append(i + 1).append(". ")
+          .append(daftarTiket.get(i).getInfoTeks())
+          .append("\n");
+    }
+    return sb.toString();
+}
+
+public String cariTiketLiveTeks(String kataKunci) {
+    if (kataKunci == null || kataKunci.trim().isEmpty()) {
+        return getSemuaTiketTeks();
+    }
+    StringBuilder sb = new StringBuilder();
+    int nomor = 1;
+    for (TiketKonser t : daftarTiket) {
+        if (t.getKodeTiket().toLowerCase().contains(kataKunci.trim().toLowerCase()) ||
+            t.getNamaKonser().toLowerCase().contains(kataKunci.trim().toLowerCase())) {
+            sb.append(nomor++).append(". ")
+              .append(t.getInfoTeks())
+              .append("\n");
+        }
+    }
+    if (sb.length() == 0) {
+        return "Tidak ada tiket yang cocok dengan kata kunci: \"" + kataKunci + "\"";
+    }
+    return sb.toString();
+}
 }

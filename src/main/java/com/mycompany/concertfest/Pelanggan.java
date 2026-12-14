@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 import java.io.Serializable;
 
 public class Pelanggan implements Serializable {

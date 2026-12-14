@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 import java.io.Serializable;
 
 public abstract class TiketKonser implements Serializable {
@@ -55,4 +57,9 @@ public abstract class TiketKonser implements Serializable {
     }
 
     public abstract void hitungBiayaLayanan();
+    
+    public String getInfoTeks() {
+    return String.format("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f",
+            this.kodeTiket, this.namaKonser, this.hargaDasar);
+    }
 }

@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 public class GateKonser {
     private String namaGate;
     private int kapasitasAntrean;

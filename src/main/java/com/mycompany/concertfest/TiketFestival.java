@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 public class TiketFestival extends TiketKonser implements DapatDirefund {
     private String zonaBerdiri;
 
@@ -30,4 +32,10 @@ public class TiketFestival extends TiketKonser implements DapatDirefund {
     public void ajukanRefund(String alasan) {
         System.out.println("Refund Tiket Festival BERHASIL (Dipotong biaya admin 20%). Alasan: " + alasan);
     }
+    
+    @Override
+    public String getInfoTeks() {
+        return String.format("[ FESTIVAL ] Kode: %-12s | Konser: %-30s | Harga: Rp %,10.0f | Zona: %s",
+            getKodeTiket(), getNamaKonser(), getHargaDasar(), this.zonaBerdiri);
+}
 }

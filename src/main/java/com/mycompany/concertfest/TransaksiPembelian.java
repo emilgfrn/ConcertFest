@@ -1,3 +1,5 @@
+package com.mycompany.concertfest;
+
 import java.io.FileWriter;
 import java.io.IOException;
 
