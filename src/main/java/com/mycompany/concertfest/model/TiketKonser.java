@@ -1,10 +1,15 @@
-package com.mycompany.concertfest;
+package com.mycompany.concertfest.model;
 
 import java.io.Serializable;
 import java.time.LocalDate;
 
 public abstract class TiketKonser implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    public static final double HARGA_MINIMAL = 50000;
+    public static final double HARGA_MAKSIMAL = 50000000;
+    public static final String POLA_KODE_TIKET = "^[A-Za-z0-9-]{4,20}$";
+    public static final int PANJANG_MINIMAL_KONSER = 3;
 
     private String kodeTiket;
     private String namaKonser;
@@ -17,15 +22,20 @@ public abstract class TiketKonser implements Serializable {
 
     public static int totalTiketTerjual = 0;
 
-    public TiketKonser(String kodeTiket, String namaKonser, double hargaDasar) throws Exception {
-        if (hargaDasar <= 0) {
-            throw new Exception("Harga tiket harus lebih dari Rp 0!");
+    public TiketKonser(String kodeTiket, String namaKonser, double hargaDasar) {
+        if (kodeTiket == null || !kodeTiket.trim().matches(POLA_KODE_TIKET)) {
+            throw new IllegalArgumentException("Kode tiket harus 4-20 karakter (huruf, angka, atau '-').");
         }
-        if (kodeTiket == null || kodeTiket.trim().isEmpty()) {
-            throw new Exception("Kode tiket tidak boleh kosong!");
+        if (namaKonser == null || namaKonser.trim().length() < PANJANG_MINIMAL_KONSER) {
+            throw new IllegalArgumentException(
+                    "Nama konser minimal terdiri dari " + PANJANG_MINIMAL_KONSER + " karakter.");
         }
-        this.kodeTiket = kodeTiket;
-        this.namaKonser = namaKonser;
+        if (hargaDasar < HARGA_MINIMAL || hargaDasar > HARGA_MAKSIMAL) {
+            throw new IllegalArgumentException(
+                    "Harga tiket harus berada di antara Rp 50.000 dan Rp 50.000.000.");
+        }
+        this.kodeTiket = kodeTiket.trim();
+        this.namaKonser = namaKonser.trim();
         this.hargaDasar = hargaDasar;
         totalTiketTerjual++;
     }
@@ -87,7 +97,8 @@ public abstract class TiketKonser implements Serializable {
     }
 
     public void tampilkanInfo() {
-        System.out.printf("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.2f", this.kodeTiket, this.namaKonser, this.hargaDasar);
+        System.out.printf("Kode: %-12s | Konser: %-30s | Harga: Rp %,10.2f",
+                this.kodeTiket, this.namaKonser, this.hargaDasar);
     }
 
     public String getInfoTeks() {

@@ -6,7 +6,7 @@
 <BorderPane prefWidth="980" prefHeight="680"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="com.mycompany.concertfest.DashboardController">
+            fx:controller="com.mycompany.concertfest.controller.DashboardController">
 
     <fx:define>
         <ToggleGroup fx:id="tgKategoriTiket"/>

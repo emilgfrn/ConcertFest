@@ -1,4 +1,4 @@
-package com.mycompany.concertfest;
+package com.mycompany.concertfest.model;
 
 import java.io.FileWriter;
 import java.io.IOException;
@@ -6,11 +6,14 @@ import java.time.LocalDate;
 
 public class TransaksiPembelian {
 
-    public static void prosesBeli(Pelanggan pelanggan, TiketKonser tiket) {
-        prosesBeliGUI(pelanggan, tiket, LocalDate.now());
+    public static final String DEFAULT_FILE_LOG = "log_transaksi.txt";
+
+    public static void prosesBeli(Pelanggan pelanggan, TiketKonser tiket) throws IOException {
+        catatTransaksi(pelanggan, tiket, LocalDate.now(), DEFAULT_FILE_LOG);
     }
 
-    public static String prosesBeliGUI(Pelanggan pelanggan, TiketKonser tiket, LocalDate tanggalBeli) {
+    public static String catatTransaksi(Pelanggan pelanggan, TiketKonser tiket,
+            LocalDate tanggalBeli, String pathLog) throws IOException {
         StringBuilder struk = new StringBuilder();
         struk.append("Pembeli : ").append(pelanggan.getNama()).append(" (").append(pelanggan.getIdPelanggan()).append(")\n");
         struk.append("Konser  : ").append(tiket.getNamaKonser()).append(" [").append(tiket.getKodeTiket()).append("]\n");
@@ -26,13 +29,11 @@ public class TransaksiPembelian {
             struk.append("Wallet  : Tiket berhasil disimpan ke Wallet.");
         }
 
-        try (FileWriter pipaTulis = new FileWriter("log_transaksi.txt", true)) {
+        try (FileWriter pipaTulis = new FileWriter(pathLog, true)) {
             String log = "[" + tanggalBeli + "] Pembeli: " + pelanggan.getNama()
                     + " (" + pelanggan.getIdPelanggan() + ") | Konser: " + tiket.getNamaKonser()
                     + " | Kode Tiket: " + tiket.getKodeTiket() + "\n";
             pipaTulis.write(log);
-        } catch (IOException e) {
-            struk.append("\n[Peringatan Log] Gagal menulis log_transaksi.txt: ").append(e.getMessage());
         }
 
         return struk.toString();

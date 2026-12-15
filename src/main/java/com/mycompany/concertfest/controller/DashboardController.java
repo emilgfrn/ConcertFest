@@ -1,5 +1,14 @@
-package com.mycompany.concertfest;
+package com.mycompany.concertfest.controller;
 
+import com.mycompany.concertfest.model.Pelanggan;
+import com.mycompany.concertfest.model.SistemKonser;
+import com.mycompany.concertfest.model.TiketCAT;
+import com.mycompany.concertfest.model.TiketFestival;
+import com.mycompany.concertfest.model.TiketKonser;
+import com.mycompany.concertfest.model.TiketTidakDitemukanException;
+import com.mycompany.concertfest.model.TiketVIP;
+import com.mycompany.concertfest.view.DialogHelper;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,9 +33,15 @@ import javafx.scene.input.MouseEvent;
 
 public class DashboardController {
 
+    private static final String STYLE_ERROR_BORDER = "-fx-border-color: #dc2626;";
+    private static final int PANJANG_MINIMAL_TEKS = 3;
+    private static final List<String> DAFTAR_JENIS_EVENT =
+            List.of("Konser Musik", "World Tour", "Festival Musik", "Fanmeeting", "Konser Lokal");
+    private static final List<String> DAFTAR_ALASAN_REFUND =
+            List.of("Jadwal Bentrok", "Kondisi Kesehatan", "Perubahan Rencana", "Kendala Transportasi");
+
     private SistemKonser sistemKonser;
     private Runnable onLogoutCallback;
-
     private final List<Integer> indeksTampil = new ArrayList<>();
 
     @FXML private Label lblJudulSistem;
@@ -78,7 +93,7 @@ public class DashboardController {
 
     @FXML
     public void initialize() {
-        cbJenisEvent.getItems().addAll("Konser Musik", "World Tour", "Festival Musik", "Fanmeeting", "Konser Lokal");
+        cbJenisEvent.getItems().addAll(DAFTAR_JENIS_EVENT);
         dpTanggalKonser.setValue(LocalDate.now());
         dpTanggalBeli.setValue(LocalDate.now());
     }
@@ -97,35 +112,29 @@ public class DashboardController {
         if (rbVIP.isSelected()) {
             lblKhusus1.setText("Nomor Kursi:");
             tfKhusus1.setPromptText("Contoh: VIP-12");
-            lblKhusus2.setVisible(true);
-            lblKhusus2.setManaged(true);
-            tfKhusus2.setVisible(true);
-            tfKhusus2.setManaged(true);
-            lblErrorKhusus2.setVisible(true);
-            lblErrorKhusus2.setManaged(true);
+            setVisibleKhusus2(true);
         } else if (rbFestival.isSelected()) {
             lblKhusus1.setText("Zona Berdiri:");
             tfKhusus1.setPromptText("Contoh: Festival B (Standing Ground)");
-            lblKhusus2.setVisible(false);
-            lblKhusus2.setManaged(false);
-            tfKhusus2.setVisible(false);
-            tfKhusus2.setManaged(false);
-            lblErrorKhusus2.setVisible(false);
-            lblErrorKhusus2.setManaged(false);
+            setVisibleKhusus2(false);
         } else {
             lblKhusus1.setText("Nomor Tribun:");
             tfKhusus1.setPromptText("Contoh: CAT 1 (Tribun Lower Deck)");
-            lblKhusus2.setVisible(false);
-            lblKhusus2.setManaged(false);
-            tfKhusus2.setVisible(false);
-            tfKhusus2.setManaged(false);
-            lblErrorKhusus2.setVisible(false);
-            lblErrorKhusus2.setManaged(false);
+            setVisibleKhusus2(false);
         }
         lblErrorKhusus1.setText("");
         tfKhusus1.setStyle("");
         lblErrorKhusus2.setText("");
         tfKhusus2.setStyle("");
+    }
+
+    private void setVisibleKhusus2(boolean tampil) {
+        lblKhusus2.setVisible(tampil);
+        lblKhusus2.setManaged(tampil);
+        tfKhusus2.setVisible(tampil);
+        tfKhusus2.setManaged(tampil);
+        lblErrorKhusus2.setVisible(tampil);
+        lblErrorKhusus2.setManaged(tampil);
     }
 
     @FXML
@@ -147,59 +156,79 @@ public class DashboardController {
     }
 
     private void prosesTambahTiket() {
+        if (!validasiInputTiket()) {
+            return;
+        }
+        try {
+            TiketKonser tiketBaru = buatTiketDariForm();
+            String kodeTersimpan = tiketBaru.getKodeTiket();
+            String namaTersimpan = tiketBaru.getNamaKonser();
+
+            sistemKonser.tambahTiket(tiketBaru);
+            resetFormTiket();
+            refreshSemuaTampilan();
+
+            lblStatusBar.setText("Tiket \"" + namaTersimpan + "\" (" + kodeTersimpan + ") berhasil ditambahkan.");
+            DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Berhasil",
+                    "Tiket konser berhasil ditambahkan ke " + sistemKonser.getNamaSistem() + ".");
+        } catch (NumberFormatException e) {
+            setErrorField(tfHarga, lblErrorHarga, "Pastikan harga tiket berupa angka.");
+            DialogHelper.tampilkanAlert(AlertType.ERROR, "Kesalahan Tipe Data",
+                    "NumberFormatException Terdeteksi",
+                    "Kolom Harga Dasar hanya boleh diisi angka.");
+        } catch (IllegalArgumentException e) {
+            setErrorField(tfKodeTiket, lblErrorKode, e.getMessage());
+            DialogHelper.tampilkanAlert(AlertType.ERROR, "Aturan Bisnis Dilanggar",
+                    "Data Tidak Memenuhi Ketentuan", e.getMessage());
+        }
+    }
+
+    private boolean validasiInputTiket() {
         bersihkanErrorTiket();
         boolean isValid = true;
 
         String kode = tfKodeTiket.getText().trim();
-        String namaKonser = tfNamaKonser.getText().trim();
-        String jenisEvent = cbJenisEvent.getValue();
-        String teksHarga = tfHarga.getText().trim();
-        LocalDate tanggalKonser = dpTanggalKonser.getValue();
-        String khusus1 = tfKhusus1.getText().trim();
-        String khusus2 = tfKhusus2.getText().trim();
-
         if (kode.isEmpty()) {
             setErrorField(tfKodeTiket, lblErrorKode, "Kode tiket wajib diisi.");
             isValid = false;
-        } else if (!kode.matches("^[A-Za-z0-9-]{4,20}$")) {
+        } else if (!kode.matches(TiketKonser.POLA_KODE_TIKET)) {
             setErrorField(tfKodeTiket, lblErrorKode, "Kode tiket 4-20 karakter (huruf, angka, atau '-').");
-            isValid = false;
-        } else if (sistemKonser.isKodeTiketTerdaftar(kode)) {
-            setErrorField(tfKodeTiket, lblErrorKode, "Kode tiket " + kode + " sudah terdaftar (duplikasi ditolak).");
             isValid = false;
         }
 
+        String namaKonser = tfNamaKonser.getText().trim();
         if (namaKonser.isEmpty()) {
             setErrorField(tfNamaKonser, lblErrorNamaKonser, "Nama konser wajib diisi.");
             isValid = false;
-        } else if (namaKonser.length() < 3) {
-            setErrorField(tfNamaKonser, lblErrorNamaKonser, "Nama konser minimal terdiri dari 3 karakter.");
+        } else if (namaKonser.length() < PANJANG_MINIMAL_TEKS) {
+            setErrorField(tfNamaKonser, lblErrorNamaKonser,
+                    "Nama konser minimal terdiri dari " + PANJANG_MINIMAL_TEKS + " karakter.");
             isValid = false;
         }
 
-        if (jenisEvent == null) {
-            cbJenisEvent.setStyle("-fx-border-color: #dc2626;");
+        if (cbJenisEvent.getValue() == null) {
+            cbJenisEvent.setStyle(STYLE_ERROR_BORDER);
             lblErrorJenisEvent.setText("Silakan pilih salah satu jenis event.");
             isValid = false;
         }
 
-        if (teksHarga.isEmpty()) {
+        if (tfHarga.getText().trim().isEmpty()) {
             setErrorField(tfHarga, lblErrorHarga, "Harga dasar tiket wajib diisi.");
             isValid = false;
         }
 
-        if (tanggalKonser == null) {
-            dpTanggalKonser.setStyle("-fx-border-color: #dc2626;");
+        if (dpTanggalKonser.getValue() == null) {
+            dpTanggalKonser.setStyle(STYLE_ERROR_BORDER);
             lblErrorTanggal.setText("Tanggal konser wajib dipilih.");
             isValid = false;
         }
 
-        if (khusus1.isEmpty()) {
+        if (tfKhusus1.getText().trim().isEmpty()) {
             setErrorField(tfKhusus1, lblErrorKhusus1, "Kolom ini wajib diisi.");
             isValid = false;
         }
 
-        if (rbVIP.isSelected() && khusus2.isEmpty()) {
+        if (rbVIP.isSelected() && tfKhusus2.getText().trim().isEmpty()) {
             setErrorField(tfKhusus2, lblErrorKhusus2, "Bonus benefit VIP wajib diisi.");
             isValid = false;
         }
@@ -208,50 +237,31 @@ public class DashboardController {
             DialogHelper.tampilkanAlert(AlertType.WARNING, "Validasi Gagal",
                     "Data Tiket Belum Lengkap",
                     "Periksa kembali kolom yang ditandai warna merah sebelum menyimpan.");
-            return;
+        }
+        return isValid;
+    }
+
+    private TiketKonser buatTiketDariForm() {
+        String kode = tfKodeTiket.getText().trim();
+        String namaKonser = tfNamaKonser.getText().trim();
+        double harga = Double.parseDouble(tfHarga.getText().trim());
+        String khusus1 = tfKhusus1.getText().trim();
+        String khusus2 = tfKhusus2.getText().trim();
+
+        TiketKonser tiketBaru;
+        if (rbVIP.isSelected()) {
+            tiketBaru = new TiketVIP(kode, namaKonser, harga, khusus1, khusus2);
+        } else if (rbFestival.isSelected()) {
+            tiketBaru = new TiketFestival(kode, namaKonser, harga, khusus1);
+        } else {
+            tiketBaru = new TiketCAT(kode, namaKonser, harga, khusus1);
         }
 
-        try {
-            double harga = Double.parseDouble(teksHarga);
-            if (harga < 50000 || harga > 50000000) {
-                throw new IllegalArgumentException("Harga tiket harus berada di antara Rp 50.000 dan Rp 50.000.000.");
-            }
-
-            TiketKonser tiketBaru;
-            if (rbVIP.isSelected()) {
-                tiketBaru = new TiketVIP(kode, namaKonser, harga, khusus1, khusus2);
-            } else if (rbFestival.isSelected()) {
-                tiketBaru = new TiketFestival(kode, namaKonser, harga, khusus1);
-            } else {
-                tiketBaru = new TiketCAT(kode, namaKonser, harga, khusus1);
-            }
-
-            tiketBaru.setJenisEvent(jenisEvent);
-            tiketBaru.setTanggalKonser(tanggalKonser);
-            tiketBaru.setDeskripsi(taDeskripsi.getText().trim());
-            tiketBaru.setTersedia(chkTersedia.isSelected());
-
-            sistemKonser.tambahTiket(tiketBaru);
-            resetFormTiket();
-            refreshSemuaTampilan();
-
-            lblStatusBar.setText("Tiket \"" + namaKonser + "\" (" + kode + ") berhasil ditambahkan.");
-            DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Berhasil",
-                    "Tiket konser berhasil ditambahkan ke " + sistemKonser.getNamaSistem() + ".");
-
-        } catch (NumberFormatException e) {
-            setErrorField(tfHarga, lblErrorHarga, "Pastikan harga tiket berupa angka.");
-            DialogHelper.tampilkanAlert(AlertType.ERROR, "Kesalahan Tipe Data",
-                    "NumberFormatException Terdeteksi",
-                    "Kolom Harga Dasar hanya boleh diisi angka.");
-        } catch (IllegalArgumentException e) {
-            setErrorField(tfHarga, lblErrorHarga, e.getMessage());
-            DialogHelper.tampilkanAlert(AlertType.ERROR, "Aturan Bisnis Dilanggar",
-                    "Nilai Di Luar Rentang", e.getMessage());
-        } catch (Exception e) {
-            DialogHelper.tampilkanAlert(AlertType.ERROR, "Kesalahan Sistem",
-                    "Gagal Menambahkan Tiket", e.getMessage());
-        }
+        tiketBaru.setJenisEvent(cbJenisEvent.getValue());
+        tiketBaru.setTanggalKonser(dpTanggalKonser.getValue());
+        tiketBaru.setDeskripsi(taDeskripsi.getText().trim());
+        tiketBaru.setTersedia(chkTersedia.isSelected());
+        return tiketBaru;
     }
 
     @FXML
@@ -303,44 +313,44 @@ public class DashboardController {
 
     @FXML
     private void handleAjukanRefund(ActionEvent event) {
-        try {
-            int idxList = lvTiket.getSelectionModel().getSelectedIndex();
-            if (idxList < 0) {
-                throw new NullPointerException("Pilih terlebih dahulu satu tiket pada daftar sebelum mengajukan refund.");
-            }
-            TiketKonser terpilih = sistemKonser.getTiketInt(indeksTampil.get(idxList));
+        int idxList = lvTiket.getSelectionModel().getSelectedIndex();
+        if (idxList < 0 || idxList >= indeksTampil.size()) {
+            DialogHelper.tampilkanAlert(AlertType.WARNING, "Belum Ada Pilihan",
+                    "Pilih terlebih dahulu satu tiket pada daftar sebelum mengajukan refund.");
+            return;
+        }
 
-            if (!(terpilih instanceof DapatDirefund)) {
-                DialogHelper.tampilkanAlert(AlertType.WARNING, "Tidak Didukung",
-                        "Tiket \"" + terpilih.getNamaKonser() + "\" tidak menerapkan kontrak DapatDirefund (tidak dapat direfund).");
-                return;
-            }
+        int idxAsli = indeksTampil.get(idxList);
+        TiketKonser terpilih = sistemKonser.getTiketInt(idxAsli);
 
-            List<String> pilihanAlasan = List.of(
-                    "Jadwal Bentrok",
-                    "Kondisi Kesehatan",
-                    "Perubahan Rencana",
-                    "Kendala Transportasi"
-            );
-            Optional<String> hasilAlasan = DialogHelper.tampilkanPilihan(
-                    "Ajukan Refund Tiket", "Pengajuan Refund untuk: " + terpilih.getNamaKonser(),
-                    "Pilih alasan pengajuan refund:", "Jadwal Bentrok", pilihanAlasan);
+        if (!sistemKonser.apakahDapatDirefund(idxAsli)) {
+            DialogHelper.tampilkanAlert(AlertType.WARNING, "Tidak Didukung",
+                    "Tiket \"" + terpilih.getNamaKonser()
+                            + "\" tidak menerapkan kontrak DapatDirefund (tidak dapat direfund).");
+            return;
+        }
 
-            hasilAlasan.ifPresent(alasan -> {
-                ((DapatDirefund) terpilih).ajukanRefund(alasan);
+        Optional<String> hasilAlasan = DialogHelper.tampilkanPilihan(
+                "Ajukan Refund Tiket", "Pengajuan Refund untuk: " + terpilih.getNamaKonser(),
+                "Pilih alasan pengajuan refund:", DAFTAR_ALASAN_REFUND.get(0), DAFTAR_ALASAN_REFUND);
+
+        hasilAlasan.ifPresent(alasan -> {
+            try {
+                sistemKonser.ajukanRefundTiket(idxAsli, alasan);
                 lblStatusBar.setText("Refund diajukan untuk \"" + terpilih.getNamaKonser() + "\" dengan alasan: " + alasan + ".");
                 DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Refund Diproses",
-                        "Pengajuan refund untuk tiket \"" + terpilih.getNamaKonser() + "\" (" + terpilih.getKodeTiket() + ") berhasil diproses.\nAlasan: " + alasan);
-            });
-        } catch (NullPointerException e) {
-            DialogHelper.tampilkanAlert(AlertType.WARNING, "Belum Ada Pilihan", e.getMessage());
-        }
+                        "Pengajuan refund untuk tiket \"" + terpilih.getNamaKonser()
+                                + "\" (" + terpilih.getKodeTiket() + ") berhasil diproses.\nAlasan: " + alasan);
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                DialogHelper.tampilkanAlert(AlertType.ERROR, "Gagal Mengajukan Refund", e.getMessage());
+            }
+        });
     }
 
     @FXML
     private void handleHapusTiket(ActionEvent event) {
         int idxList = lvTiket.getSelectionModel().getSelectedIndex();
-        if (idxList < 0) {
+        if (idxList < 0 || idxList >= indeksTampil.size()) {
             DialogHelper.tampilkanAlert(AlertType.WARNING, "Belum Dipilih",
                     "Pilih tiket yang ingin dihapus dari daftar terlebih dahulu.");
             return;
@@ -369,7 +379,32 @@ public class DashboardController {
             resetFormPelanggan();
             return;
         }
+        prosesDaftarPelanggan();
+    }
 
+    private void prosesDaftarPelanggan() {
+        if (!validasiFormPelanggan()) {
+            return;
+        }
+
+        String id = tfIdPelanggan.getText().trim();
+        String nama = tfNamaPelanggan.getText().trim();
+        String email = tfEmail.getText().trim();
+
+        try {
+            sistemKonser.tambahPelanggan(new Pelanggan(id, nama, email));
+            resetFormPelanggan();
+            refreshSemuaTampilan();
+            lblStatusBar.setText("Pelanggan baru terdaftar: " + nama + " (" + id + ")");
+            DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Pendaftaran Sukses",
+                    "Pelanggan " + nama + " berhasil didaftarkan ke sistem.");
+        } catch (IllegalArgumentException e) {
+            setErrorField(tfIdPelanggan, lblErrorIdPelanggan, e.getMessage());
+            DialogHelper.tampilkanAlert(AlertType.WARNING, "Pendaftaran Ditolak", e.getMessage());
+        }
+    }
+
+    private boolean validasiFormPelanggan() {
         bersihkanErrorPelanggan();
         boolean isValid = true;
 
@@ -380,23 +415,21 @@ public class DashboardController {
         if (id.isEmpty()) {
             setErrorField(tfIdPelanggan, lblErrorIdPelanggan, "ID Pelanggan wajib diisi.");
             isValid = false;
-        } else if (!id.matches("\\d{3,10}")) {
+        } else if (!id.matches(Pelanggan.POLA_ID)) {
             setErrorField(tfIdPelanggan, lblErrorIdPelanggan, "ID Pelanggan harus terdiri dari 3-10 digit angka.");
-            isValid = false;
-        } else if (sistemKonser.isIdPelangganTerdaftar(id)) {
-            setErrorField(tfIdPelanggan, lblErrorIdPelanggan, "ID " + id + " sudah terdaftar (duplikasi ditolak).");
             isValid = false;
         }
 
         if (nama.isEmpty()) {
             setErrorField(tfNamaPelanggan, lblErrorNamaPelanggan, "Nama lengkap wajib diisi.");
             isValid = false;
-        } else if (nama.length() < 3) {
-            setErrorField(tfNamaPelanggan, lblErrorNamaPelanggan, "Nama minimal 3 karakter.");
+        } else if (nama.length() < PANJANG_MINIMAL_TEKS) {
+            setErrorField(tfNamaPelanggan, lblErrorNamaPelanggan,
+                    "Nama minimal " + PANJANG_MINIMAL_TEKS + " karakter.");
             isValid = false;
         }
 
-        if (!email.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$")) {
+        if (!email.matches(Pelanggan.POLA_EMAIL)) {
             setErrorField(tfEmail, lblErrorEmail, "Format email tidak valid (cth: nama@domain.com).");
             isValid = false;
         }
@@ -409,15 +442,8 @@ public class DashboardController {
         if (!isValid) {
             DialogHelper.tampilkanAlert(AlertType.WARNING, "Validasi Pelanggan Gagal",
                     "Periksa kembali kolom ID Pelanggan, Nama, Email, dan persetujuan syarat.");
-            return;
         }
-
-        sistemKonser.tambahPelanggan(new Pelanggan(id, nama, email));
-        resetFormPelanggan();
-        refreshSemuaTampilan();
-        lblStatusBar.setText("Pelanggan baru terdaftar: " + nama + " (" + id + ")");
-        DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Pendaftaran Sukses",
-                "Pelanggan " + nama + " berhasil didaftarkan ke sistem.");
+        return isValid;
     }
 
     @FXML
@@ -432,25 +458,18 @@ public class DashboardController {
             return;
         }
 
-        Pelanggan pembeli = sistemKonser.getPelanggan(id);
-        if (pembeli == null) {
-            DialogHelper.tampilkanAlert(AlertType.ERROR, "Pelanggan Tidak Ditemukan",
-                    "ID \"" + id + "\" belum terdaftar. Daftarkan di tab Manajemen Pelanggan terlebih dahulu.");
-            return;
+        try {
+            String struk = sistemKonser.prosesPembelian(id, idxTiket, tglBeli);
+            taLogTransaksi.setText(sistemKonser.bacaLogTransaksiTeks());
+            lblStatusBar.setText("Transaksi pembelian dicatat untuk ID " + id + ".");
+            DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Struk Pembelian Tiket",
+                    "Transaksi Berhasil", struk);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            DialogHelper.tampilkanAlert(AlertType.WARNING, "Pembelian Ditolak", e.getMessage());
+        } catch (IOException e) {
+            DialogHelper.tampilkanAlert(AlertType.ERROR, "Gagal Mencatat Log",
+                    "Gagal menulis log transaksi: " + e.getMessage());
         }
-
-        TiketKonser item = sistemKonser.getTiketInt(idxTiket);
-        if (!item.isTersedia()) {
-            DialogHelper.tampilkanAlert(AlertType.WARNING, "Tiket Tidak Tersedia",
-                    "Tiket \"" + item.getNamaKonser() + "\" berstatus tidak tersedia untuk dijual.");
-            return;
-        }
-
-        String struk = TransaksiPembelian.prosesBeliGUI(pembeli, item, tglBeli);
-        taLogTransaksi.setText(sistemKonser.bacaLogTransaksiTeks());
-        lblStatusBar.setText("Transaksi pembelian dicatat untuk " + pembeli.getNama() + ".");
-        DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Struk Pembelian Tiket",
-                "Transaksi Berhasil", struk);
     }
 
     @FXML
@@ -466,23 +485,28 @@ public class DashboardController {
                 "Masukkan nama sistem baru:", sistemKonser.getNamaSistem());
 
         hasil.ifPresent(namaBaru -> {
-            if (namaBaru.trim().length() < 3) {
-                DialogHelper.tampilkanAlert(AlertType.WARNING, "Nama Terlalu Pendek",
-                        "Nama sistem minimal 3 karakter.");
-            } else {
-                sistemKonser.setNamaSistem(namaBaru.trim());
+            try {
+                sistemKonser.setNamaSistem(namaBaru);
                 lblJudulSistem.setText(sistemKonser.getNamaSistem().toUpperCase());
-                lblStatusBar.setText("Nama sistem diubah menjadi: " + namaBaru.trim());
+                lblStatusBar.setText("Nama sistem diubah menjadi: " + sistemKonser.getNamaSistem());
+            } catch (IllegalArgumentException e) {
+                DialogHelper.tampilkanAlert(AlertType.WARNING, "Nama Tidak Valid", e.getMessage());
             }
         });
     }
 
     @FXML
     public void handleSimpanData() {
-        sistemKonser.simpanDataKeFile();
-        lblStatusBar.setText("Data tiket & pelanggan berhasil disimpan ke data_konser.dat.");
-        DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Penyimpanan Berhasil",
-                "Seluruh data tiket dan pelanggan telah diserialisasi ke data_konser.dat.");
+        try {
+            sistemKonser.simpanDataKeFile();
+            lblStatusBar.setText("Data tiket & pelanggan berhasil disimpan ke data_konser.dat.");
+            DialogHelper.tampilkanAlert(AlertType.INFORMATION, "Penyimpanan Berhasil",
+                    "Seluruh data tiket dan pelanggan telah diserialisasi ke data_konser.dat.");
+        } catch (IOException e) {
+            lblStatusBar.setText("Gagal menyimpan data: " + e.getMessage());
+            DialogHelper.tampilkanAlert(AlertType.ERROR, "Gagal Menyimpan",
+                    "Terjadi kesalahan saat menulis data_konser.dat: " + e.getMessage());
+        }
     }
 
     @FXML
@@ -491,7 +515,12 @@ public class DashboardController {
                 "Konfirmasi Logout", "Keluar dari Dashboard",
                 "Data akan disimpan otomatis sebelum kembali ke halaman Login. Lanjutkan?");
         if (setuju && onLogoutCallback != null) {
-            sistemKonser.simpanDataKeFile();
+            try {
+                sistemKonser.simpanDataKeFile();
+            } catch (IOException e) {
+                DialogHelper.tampilkanAlert(AlertType.ERROR, "Peringatan Simpan Data",
+                        "Gagal menyimpan otomatis saat logout: " + e.getMessage());
+            }
             onLogoutCallback.run();
         }
     }
@@ -519,7 +548,7 @@ public class DashboardController {
         indeksTampil.clear();
 
         String kunci = (filter == null) ? "" : filter.trim().toLowerCase();
-        ArrayList<TiketKonser> semua = sistemKonser.getDaftarTiket();
+        List<TiketKonser> semua = sistemKonser.getDaftarTiket();
 
         for (int i = 0; i < semua.size(); i++) {
             TiketKonser t = semua.get(i);
@@ -534,7 +563,7 @@ public class DashboardController {
     }
 
     private void setErrorField(TextField field, Label labelError, String pesan) {
-        field.setStyle("-fx-border-color: #dc2626;");
+        field.setStyle(STYLE_ERROR_BORDER);
         labelError.setText(pesan);
     }
 

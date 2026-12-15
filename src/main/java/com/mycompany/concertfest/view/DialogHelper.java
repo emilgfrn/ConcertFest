@@ -1,4 +1,4 @@
-package com.mycompany.concertfest;
+package com.mycompany.concertfest.view;
 
 import java.util.List;
 import java.util.Optional;
